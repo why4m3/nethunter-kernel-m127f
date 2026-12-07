@@ -69,7 +69,7 @@ iw dev wlan1 info   # -> type monitor
 
 ## Quick start (prebuilt)
 
-Prebuilt `boot.img` is provided for firmware **M127FXXS9DXJ1 (SER)**. Other firmware: rebuild or repack with your own stock `boot.img` (see flash guide).
+Prebuilt Odin package (`AP_M127FXXS9DXJ1_NetHunter_KSU.tar.md5`) and raw kernel `Image` are available in **[Releases](https://github.com/why4m3/nethunter-kernel-m127f/releases/latest)** for firmware **M127FXXS9DXJ1 (SER / OXM)**. Other firmware: rebuild or repack with your own stock `boot.img` (see flash guide).
 
 1. Unlock bootloader (OEM unlock), confirm `OEM LOCK: OFF(U)` in Download Mode.
 2. Flash via **Odin** (AP slot): the provided `AP_*.tar.md5`.
