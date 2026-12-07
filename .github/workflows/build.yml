@@ -1,0 +1,65 @@
+name: Build NetHunter Kernel (SM-M127F)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            bc bison build-essential cpio curl flex git kmod \
+            libelf-dev libncurses5 libncurses5-dev libssl-dev libtinfo5 \
+            lzop python3 python-is-python3 rsync zip zlib1g-dev
+
+      - name: Download AOSP Clang r353983c (5484270) and GCC 4.9
+        run: |
+          mkdir -p "$HOME/toolchains"
+          git clone --depth=1 https://github.com/crdroidandroid/android_prebuilts_clang_host_linux-x86_clang-5484270 "$HOME/toolchains/clang-5484270"
+          git clone --depth=1 https://github.com/LineageOS/android_prebuilts_gcc_linux-x86_aarch64_aarch64-linux-android-4.9 "$HOME/toolchains/aarch64-linux-android-4.9"
+
+      - name: Configure and compile kernel
+        run: |
+          export PLATFORM_VERSION=13
+          export ANDROID_MAJOR_VERSION=t
+          export ARCH=arm64
+          export KCFLAGS="-mtune=cortex-a55"
+          export KCPPFLAGS="$KCFLAGS"
+          export KBUILD_BUILD_USER=linux
+          export KBUILD_BUILD_HOST=SM_M127F
+
+          MK="make O=out ARCH=arm64 \
+            CROSS_COMPILE=$HOME/toolchains/aarch64-linux-android-4.9/bin/aarch64-linux-android- \
+            CLANG_PATH=$HOME/toolchains/clang-5484270/bin/ \
+            CLANG_TRIPLE=aarch64-linux-gnu-"
+
+          $MK exynos850-m12nsxx-spacingbat3_defconfig
+          ./scripts/config --file out/.config \
+            -e RTL8188EU \
+            -d MAC80211 \
+            -d SECURITY_DEFEX \
+            -e KSU
+          $MK olddefconfig
+          $MK -j"$(nproc)"
+
+      - name: Verify build output
+        run: |
+          ls -lh out/arch/arm64/boot/Image
+          strings out/arch/arm64/boot/Image | grep -m1 '^Linux version 4\.19\.'
+          echo "KernelSU/rtl8188 symbols: $(grep -c 'ksu_\|rtl8188' out/System.map)"
+
+      - name: Upload kernel Image
+        uses: actions/upload-artifact@v4
+        with:
+          name: nethunter-kernel-m127f-Image
+          path: out/arch/arm64/boot/Image
+          if-no-files-found: error
